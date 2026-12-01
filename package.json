@@ -1,0 +1,20 @@
+{
+  "name": "auto-order-shop",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,worker,web -c blue,magenta,green \"npm run dev -w @shop/api\" \"npm run dev -w @shop/worker\" \"npm run dev -w @shop/web\"",
+    "infra": "docker compose up -d",
+    "db:setup": "npm run db:setup -w @shop/core",
+    "build": "npm run build -w @shop/api && npm run build -w @shop/web",
+    "typecheck": "npm run typecheck -w @shop/core && npm run typecheck -w @shop/worker && npm run typecheck -w @shop/api && npm run typecheck -w @shop/web"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.7.2"
+  }
+}
