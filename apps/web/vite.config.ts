@@ -3,5 +3,9 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': 'http://localhost:4321' } },
+  server: {
+    port: 5173,
+    allowedHosts: ['toko.dankastur.com'],
+    proxy: { '/api': 'http://localhost:4321' },
+  },
 });
