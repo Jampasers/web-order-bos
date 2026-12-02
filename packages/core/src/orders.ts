@@ -4,7 +4,7 @@ import { and, desc, eq, gte, lt, lte, sql as dsql } from 'drizzle-orm';
 import { db, schema } from './db/client';
 import { env } from './env';
 import { AppError } from './errors';
-import { GPT_PRODUCT_ID, getGptStock } from './gpt-api';
+import { GPT_PRODUCT_ID } from './gpt-api';
 import { enqueueFulfillment } from './queue';
 import { redis } from './redis';
 import { generateQris, qrisConfigured } from './payment/qris';
@@ -52,11 +52,8 @@ export async function listProducts(): Promise<Product[]> {
   }
 
   // Live stock from GPT API
-  const gptStockRaw = await getGptStock();
-  // -1 = API unreachable → tampilkan 99 (on-demand, selalu bisa order)
-  const gptStock = gptStockRaw < 0 ? 99 : gptStockRaw;
-
-  return [{ ...GPT_VIRTUAL_PRODUCT, stock: gptStock }, ...dbProducts];
+  // On-demand product — no stock pool, always orderable
+  return [{ ...GPT_VIRTUAL_PRODUCT, stock: 999 }, ...dbProducts];
 }
 
 const invalidateCatalog = () => redis.del(CATALOG_KEY).catch(() => undefined);
@@ -81,13 +78,6 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
   const gptQty = qty.get(GPT_PRODUCT_ID) ?? 0;
   const dbItems = [...qty].filter(([id]) => id !== GPT_PRODUCT_ID).sort(([a], [b]) => a.localeCompare(b));
-
-  // Pre-check GPT stock before entering transaction
-  if (gptQty > 0) {
-    let stock = 0;
-    try { stock = await getGptStock(); } catch { /* treat as 0 */ }
-    if (stock < gptQty) throw new AppError(409, `Stok ChatGPT Free Plan Verify Codex tidak cukup (sisa ${stock})`);
-  }
 
   const id = `ORD-${Date.now().toString(36).toUpperCase()}${randomBytes(3).toString('hex').toUpperCase()}`;
   const expiresAt = new Date(Date.now() + env.ORDER_TTL_MINUTES * 60_000);

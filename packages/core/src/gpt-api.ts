@@ -71,11 +71,6 @@ interface Job {
   error: string | null;
 }
 
-interface AccountListResponse {
-  total: number;
-  accounts: AccountDetail[];
-}
-
 // ── HTTP helpers ──────────────────────────────────────────────────────────────
 
 function h(): Record<string, string> {
@@ -223,17 +218,4 @@ export async function deliverGptAccounts(count: number): Promise<GptAccount[]> {
   throw new Error('GPT API: deliverGptAccounts — exhausted retries');
 }
 
-/**
- * Stock check: jumlah akun valid (non-expired) di server.
- * Dipakai untuk menampilkan "stok" virtual di halaman produk.
- * Karena produk ini on-demand (create saat order), nilai ini hanya indikatif.
- * Return -1 kalau API tidak terjangkau (frontend bebas tampilkan "tersedia").
- */
-export async function getGptStock(): Promise<number> {
-  try {
-    const res = await gptFetch<AccountListResponse>('/accounts?include_expired=false');
-    return res.total;
-  } catch {
-    return -1;
-  }
-}
+
