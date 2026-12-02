@@ -22,7 +22,7 @@ const GPT_VIRTUAL_PRODUCT: Omit<Product, 'stock'> = {
   id: GPT_PRODUCT_ID,
   name: 'ChatGPT Free Plan Verify Codex',
   description: 'Akun ChatGPT Free Plan yang sudah terverifikasi. Dikirim otomatis setelah pembayaran.',
-  price: 0, // set actual price here
+  price: 1,
   category: 'Digital',
   active: true,
 };
