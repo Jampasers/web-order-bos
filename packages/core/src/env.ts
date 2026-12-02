@@ -3,7 +3,6 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
 
-// Cari .env dari cwd naik ke atas, supaya API (Astro) dan worker memakai satu file .env di root.
 function findEnv(): string | undefined {
   for (let dir = process.cwd(); ; dir = dirname(dir)) {
     const p = join(dir, '.env');
@@ -26,6 +25,9 @@ const schema = z
     GOPAY_MERCHANT_ID: z.string().optional(),
     GOJEK_EMAIL: z.string().optional(),
     GOJEK_PASSWORD: z.string().optional(),
+    // --- GPT API (gpt.dankastur.com) ---
+    GPT_API_URL: z.string().default('https://gpt.dankastur.com'),
+    GPT_API_KEY: z.string().default(''),
   })
   .superRefine((v, ctx) => {
     if (v.PAYMENT_MODE !== 'qris') return;
