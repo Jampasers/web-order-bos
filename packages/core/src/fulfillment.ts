@@ -2,37 +2,28 @@ import { randomBytes } from 'node:crypto';
 import type { OrderLine } from '@shop/shared';
 import { and, eq, inArray } from 'drizzle-orm';
 import { db, schema } from './db/client';
-import { GPT_PRODUCT_ID, pickGptAccounts, submitGptCreateJob } from './gpt-api';
+import { GPT_PRODUCT_ID, deliverGptAccounts } from './gpt-api';
 
 const { orders } = schema;
 
-/**
- * Deliver lines:
- * - GPT product → fetch accounts from gpt.dankastur.com
- * - Everything else → simulated token (replace with real supplier call)
- */
 async function deliver(lines: OrderLine[]): Promise<string[]> {
   const results: string[] = [];
 
   for (const line of lines) {
     if (line.productId === GPT_PRODUCT_ID) {
-      // Try to pick existing verified accounts
-      let accounts = await pickGptAccounts(line.qty);
-
-      // Not enough — trigger create job, wait briefly, retry once
-      if (accounts.length < line.qty) {
-        await submitGptCreateJob(line.qty - accounts.length);
-        await new Promise((r) => setTimeout(r, 3_000));
-        accounts = await pickGptAccounts(line.qty);
-      }
+      // Full flow: create → check-offers → oauth (dengan retry kalau ada offer)
+      const accounts = await deliverGptAccounts(line.qty);
 
       if (accounts.length === 0) {
-        throw new Error('GPT API: tidak ada akun tersedia untuk dikirim. Coba lagi dalam beberapa menit.');
+        throw new Error('GPT API: tidak ada akun berhasil dibuat. Coba lagi dalam beberapa menit.');
       }
 
-      results.push(...accounts.map((email) => `GPT:${email}`));
+      // Format delivery string: "GPT:email|accessToken|idToken"
+      results.push(...accounts.map(
+        (a) => `GPT:${a.email}|${a.accessToken}|${a.idToken}`
+      ));
     } else {
-      // Default simulated delivery
+      // Default simulated delivery — ganti dengan supplier call yang sebenarnya
       await new Promise((r) => setTimeout(r, 1500));
       results.push(...Array.from({ length: line.qty }, () =>
         `${line.productId.toUpperCase()}-${randomBytes(4).toString('hex').toUpperCase()}`));

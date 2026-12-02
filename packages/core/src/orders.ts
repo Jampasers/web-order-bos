@@ -52,8 +52,9 @@ export async function listProducts(): Promise<Product[]> {
   }
 
   // Live stock from GPT API
-  let gptStock = 0;
-  try { gptStock = await getGptStock(); } catch { /* show 0 if unreachable */ }
+  const gptStockRaw = await getGptStock();
+  // -1 = API unreachable → tampilkan 99 (on-demand, selalu bisa order)
+  const gptStock = gptStockRaw < 0 ? 99 : gptStockRaw;
 
   return [{ ...GPT_VIRTUAL_PRODUCT, stock: gptStock }, ...dbProducts];
 }
